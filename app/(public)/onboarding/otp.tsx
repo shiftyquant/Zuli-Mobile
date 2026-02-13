@@ -1,0 +1,122 @@
+import { useCallback, useRef, useState } from "react";
+import {
+  NativeSyntheticEvent,
+  Pressable,
+  Text,
+  TextInput,
+  TextInputKeyPressEventData,
+  View,
+} from "react-native";
+import { useRouter, useLocalSearchParams } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+
+const OTP_LENGTH = 4;
+
+function formatPhoneDisplay(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length < 10) return phone;
+  const code = digits.slice(0, -10) || "";
+  const national = digits.slice(-10);
+  return `+${code} ${national.slice(0, 3)} ${national.slice(3, 6)} ${national.slice(6)}`;
+}
+
+export default function OnboardingOtpScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams<{ phone?: string }>();
+  const phone = params.phone ?? "";
+
+  const [otp, setOtp] = useState("");
+  const inputRefs = useRef<(TextInput | null)[]>([]);
+
+  const displayPhone = phone ? formatPhoneDisplay(phone) : "+57 XXX XXX XXXX";
+  const isComplete = otp.length === OTP_LENGTH;
+
+  const handleChange = useCallback(
+    (index: number, value: string) => {
+      const digits = value.replace(/\D/g, "");
+      if (digits.length > 1) {
+        const part = digits.slice(0, OTP_LENGTH).split("");
+        const newOtp = Array.from({ length: OTP_LENGTH }, (_, i) => part[i] ?? "").join("");
+        setOtp(newOtp);
+        const next = Math.min(part.length, OTP_LENGTH) - 1;
+        inputRefs.current[next]?.focus();
+        return;
+      }
+      const digit = digits.slice(-1);
+      const newOtp = (otp.slice(0, index) + digit + otp.slice(index + 1)).slice(0, OTP_LENGTH);
+      setOtp(newOtp);
+      if (digit && index < OTP_LENGTH - 1) {
+        inputRefs.current[index + 1]?.focus();
+      }
+    },
+    [otp]
+  );
+
+  const handleKeyPress = useCallback(
+    (index: number, e: NativeSyntheticEvent<TextInputKeyPressEventData>) => {
+      if (e.nativeEvent.key === "Backspace" && !otp[index] && index > 0) {
+        const newOtp = otp.slice(0, index - 1) + otp.slice(index);
+        setOtp(newOtp);
+        inputRefs.current[index - 1]?.focus();
+      }
+    },
+    [otp]
+  );
+
+  const handleContinue = useCallback(() => {
+    if (!isComplete) return;
+    router.replace("/role-selection");
+  }, [isComplete, router]);
+
+  return (
+    <SafeAreaView className="flex-1 bg-white" edges={["top", "bottom"]}>
+      <View className="flex-1 max-w-[390px] self-center w-full">
+        <View className="flex-1 pt-4 px-5">
+          <Pressable className="self-start mb-3" onPress={() => router.back()} hitSlop={8}>
+            <Ionicons name="arrow-back" size={24} color="#111827" />
+          </Pressable>
+
+          <Text className="text-2xl font-bold text-zuli-text-primary mb-2">
+            Introduce el código
+          </Text>
+          <Text className="text-sm text-zuli-text-muted mb-8 leading-5">
+            Te enviamos un código al número {displayPhone}
+          </Text>
+
+          <View className="flex-row justify-center gap-3 mb-6">
+            {Array.from({ length: OTP_LENGTH }).map((_, i) => (
+              <TextInput
+                key={i}
+                ref={(el) => {
+                  inputRefs.current[i] = el;
+                }}
+                className="w-14 h-12 rounded-full border border-zuli-border bg-zuli-neutral-100 text-center text-lg font-semibold text-zuli-text-primary"
+                value={otp[i] ?? ""}
+                onChangeText={(v) => handleChange(i, v)}
+                onKeyPress={(e) => handleKeyPress(i, e)}
+                keyboardType="number-pad"
+                maxLength={i === 0 ? 4 : 1}
+                selectTextOnFocus
+              />
+            ))}
+          </View>
+
+          <Pressable className="self-center" onPress={() => {}}>
+            <Text className="text-sm text-zuli-text-muted">Reenviar código</Text>
+          </Pressable>
+        </View>
+
+        <View className="pt-4 pb-6 px-5">
+          <Pressable
+            className={`w-full h-12 bg-zuli-primary-500 rounded-lg items-center justify-center ${!isComplete ? "opacity-50" : ""}`}
+            onPress={handleContinue}
+            disabled={!isComplete}
+          >
+            <Text className="text-base font-medium text-white">Continuar</Text>
+          </Pressable>
+        </View>
+      </View>
+    </SafeAreaView>
+  );
+}
