@@ -1,0 +1,40 @@
+---
+description: Use NativeWind (Tailwind) for all styles in the mobile app
+globs: "**/*.{tsx,ts}"
+alwaysApply: true
+---
+
+# Always Use NativeWind for Styles
+
+- **Use `className`** with Tailwind/NativeWind classes for layout, spacing, colors, typography, and borders on `View`, `Text`, `Pressable`, `ScrollView`, and other React Native components that support it.
+- **Prefer theme tokens**: Use `text-zuli-text-primary`, `bg-zuli-primary-500`, `border-zuli-border`, etc., from `tailwind.config.js` instead of hex codes.
+- **Buttons and primary actions**: Always use Zuli blue — e.g. `bg-zuli-primary-500` for filled buttons, `text-zuli-primary-500` for links. Never use generic `blue-*` or other brands; stay consistent with Zuli.
+- **Avoid `StyleSheet.create`** and inline `style={{ }}` except when:
+  - The value is dynamic (e.g. `width: someVariable`, `transform: [...]`) and cannot be expressed with Tailwind, or
+  - A third-party component only accepts a `style` prop and does not support `className`.
+
+## Examples
+
+```tsx
+// ❌ Avoid
+<View style={styles.container}>
+  <Text style={styles.title}>Hello</Text>
+</View>
+const styles = StyleSheet.create({
+  container: { flex: 1, padding: 16, backgroundColor: '#f9fafb' },
+  title: { fontSize: 20, fontWeight: '600', color: '#111827' },
+});
+
+// ✅ Prefer
+<View className="flex-1 p-4 bg-zuli-app">
+  <Text className="text-xl font-semibold text-zuli-text-primary">Hello</Text>
+</View>
+```
+
+For **ScrollView** use `contentContainerClassName` for the content container when available.
+
+For **dynamic values** (e.g. map height, animated values), keep a minimal `style` prop:
+
+```tsx
+<View style={{ height: MAP_HEIGHT }} className="rounded-xl border border-zuli-border bg-zuli-neutral-100" />
+```

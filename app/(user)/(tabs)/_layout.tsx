@@ -67,7 +67,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="services"
         options={{
-          title: "Servicios",
+          title: "Mis servicios",
           tabBarIcon: ({ color, focused, size }) => (
             <TabIcon
               name="clipboard-outline"

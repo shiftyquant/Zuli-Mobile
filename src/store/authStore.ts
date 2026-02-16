@@ -1,12 +1,9 @@
 import { create } from "zustand";
 import * as storage from "@/src/core/auth/storage";
+import type { AuthUser } from "@/src/features/auth/types";
+import type { ProviderProfileStatus } from "@/src/features/auth/contracts";
 
-export interface User {
-  id: string;
-  email: string;
-  role: string;
-  onboardingCompleted?: boolean;
-}
+export type User = AuthUser & { onboardingCompleted?: boolean };
 
 interface AuthPayload {
   user: User;
@@ -49,6 +46,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         id: "onboarding",
         email: "",
         role: "user",
+        providerProfileStatus: "none" as ProviderProfileStatus,
         onboardingCompleted: true,
       },
       accessToken: null,

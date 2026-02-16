@@ -84,16 +84,18 @@ apiClient.interceptors.response.use(
 
     try {
       // Inline refresh call to avoid circular import with features/auth/api
-      const { data } = await apiClient.post<{ accessToken: string }>(
+      // API contract: request/response use snake_case; we keep camelCase internally
+      const { data } = await apiClient.post<{ access_token: string }>(
         "/auth/refresh",
-        { refreshToken }
+        { refresh_token: refreshToken }
       );
 
-      useAuthStore.getState().updateAccessToken(data.accessToken);
+      const accessToken = data.access_token;
+      useAuthStore.getState().updateAccessToken(accessToken);
 
-      originalRequest.headers.Authorization = `Bearer ${data.accessToken}`;
+      originalRequest.headers.Authorization = `Bearer ${accessToken}`;
 
-      processQueue(null, data.accessToken);
+      processQueue(null, accessToken);
 
       return apiClient(originalRequest);
     } catch (refreshError) {

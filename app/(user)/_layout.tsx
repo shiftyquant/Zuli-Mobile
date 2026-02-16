@@ -9,9 +9,10 @@ export default function UserLayout() {
     return null;
   }
 
-  if (!isAuthenticated) {
-    return <Redirect href="/login" />;
-  }
+  // Testing: skip auth redirect so app can land on user home. Restore when done.
+  // if (!isAuthenticated) {
+  //   return <Redirect href="/login" />;
+  // }
 
   return <Stack screenOptions={{ headerShown: false }} />;
 }

@@ -47,7 +47,7 @@ export default function InterestsScreen() {
 
   return (
     <SafeAreaView
-      className="min-h-full max-w-[390px] w-full self-center bg-white"
+      className="min-h-full max-w-[390px] w-full self-center bg-zuli-app"
       edges={["top", "bottom"]}
     >
       <ScrollView

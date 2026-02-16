@@ -17,7 +17,7 @@ export default function NameScreen() {
 
   return (
     <SafeAreaView
-      className="min-h-full max-w-[390px] w-full self-center bg-white"
+      className="min-h-full max-w-[390px] w-full self-center bg-zuli-app"
       edges={["top", "bottom"]}
     >
       <View className="flex-1 px-5 pt-8 flex-col">

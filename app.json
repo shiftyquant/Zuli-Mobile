@@ -27,6 +27,14 @@
     },
     "plugins": [
       "expo-router",
+      ["expo-location",{"locationWhenInUsePermission":"Zuli necesita tu ubicación para mostrar tu zona de trabajo en el mapa."}],
+      "react-native-maps",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Zuli necesita acceso a la cámara para capturar tu documento."
+        }
+      ],
       [
         "expo-splash-screen",
         {
@@ -51,6 +59,12 @@
         "projectId": "ca6e8a04-bf89-4a6c-91ae-05dd302fa608"
       }
     },
-    "owner": "shiftyquant"
+    "owner": "shiftyquant",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/ca6e8a04-bf89-4a6c-91ae-05dd302fa608"
+    }
   }
 }

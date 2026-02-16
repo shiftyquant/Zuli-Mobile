@@ -10,8 +10,25 @@ import {
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { apiClient } from "@/src/api/client";
+import { useAuthStore } from "@/src/store/authStore";
+import type { ProviderProfileStatus } from "@/src/features/auth/contracts";
 
-const OTP_LENGTH = 4;
+const OTP_LENGTH = 6;
+
+/** Backend verify response (snake_case). */
+interface OtpVerifyResponse {
+  access_token: string;
+  refresh_token: string;
+  is_new_user: boolean;
+  user: {
+    id: number;
+    phone: string | null;
+    email: string | null;
+    provider: "phone" | "email";
+    role: string;
+  };
+}
 
 function formatPhoneDisplay(phone: string): string {
   const digits = phone.replace(/\D/g, "");
@@ -25,8 +42,11 @@ export default function OnboardingOtpScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ phone?: string }>();
   const phone = params.phone ?? "";
+  const setAuth = useAuthStore((s) => s.setAuth);
 
   const [otp, setOtp] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const inputRefs = useRef<(TextInput | null)[]>([]);
 
   const displayPhone = phone ? formatPhoneDisplay(phone) : "+57 XXX XXX XXXX";
@@ -64,13 +84,46 @@ export default function OnboardingOtpScreen() {
     [otp]
   );
 
-  const handleContinue = useCallback(() => {
+  const handleContinue = useCallback(async () => {
     if (!isComplete) return;
-    router.replace("/role-selection");
-  }, [isComplete, router]);
+    setErrorMessage(null);
+    setIsLoading(true);
+    try {
+      const { data } = await apiClient.post<OtpVerifyResponse>("/auth/otp/verify", {
+        identifier: phone,
+        provider: "phone",
+        otp,
+      });
+      const mappedUser = {
+        id: String(data.user.id),
+        email: data.user.email ?? "",
+        role: data.user.role as "user" | "provider",
+        providerProfileStatus: "none" as ProviderProfileStatus,
+      };
+      await setAuth({
+        user: mappedUser,
+        accessToken: data.access_token,
+        refreshToken: data.refresh_token,
+      });
+      if (data.is_new_user) {
+        router.replace("/role-selection");
+      } else {
+        router.replace("/home");
+      }
+    } catch (err: unknown) {
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      if (status === 400 || status === 401) {
+        setErrorMessage("Código inválido");
+      } else {
+        setErrorMessage("Error de conexión. Intenta de nuevo.");
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, [isComplete, phone, otp, setAuth, router]);
 
   return (
-    <SafeAreaView className="flex-1 bg-white" edges={["top", "bottom"]}>
+    <SafeAreaView className="flex-1 bg-zuli-app" edges={["top", "bottom"]}>
       <View className="flex-1 max-w-[390px] self-center w-full">
         <View className="flex-1 pt-4 px-5">
           <Pressable className="self-start mb-3" onPress={() => router.back()} hitSlop={8}>
@@ -98,22 +151,28 @@ export default function OnboardingOtpScreen() {
                 keyboardType="number-pad"
                 maxLength={i === 0 ? 4 : 1}
                 selectTextOnFocus
+                editable={!isLoading}
               />
             ))}
           </View>
+          {errorMessage ? (
+            <Text className="text-sm text-red-600 text-center mb-2">{errorMessage}</Text>
+          ) : null}
 
-          <Pressable className="self-center" onPress={() => {}}>
+          <Pressable className="self-center" onPress={() => {}} disabled={isLoading}>
             <Text className="text-sm text-zuli-text-muted">Reenviar código</Text>
           </Pressable>
         </View>
 
         <View className="pt-4 pb-6 px-5">
           <Pressable
-            className={`w-full h-12 bg-zuli-primary-500 rounded-lg items-center justify-center ${!isComplete ? "opacity-50" : ""}`}
+            className={`w-full h-12 bg-zuli-primary-500 rounded-lg items-center justify-center ${!isComplete || isLoading ? "opacity-50" : ""}`}
             onPress={handleContinue}
-            disabled={!isComplete}
+            disabled={!isComplete || isLoading}
           >
-            <Text className="text-base font-medium text-white">Continuar</Text>
+            <Text className="text-base font-medium text-white">
+              {isLoading ? "Verificando..." : "Continuar"}
+            </Text>
           </Pressable>
         </View>
       </View>

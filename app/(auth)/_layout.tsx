@@ -9,9 +9,10 @@ export default function AuthLayout() {
     return null;
   }
 
-  if (isAuthenticated) {
-    return <Redirect href="/home" />;
-  }
+  // Testing: allow role-selection even when authenticated. Restore when done.
+  // if (isAuthenticated) {
+  //   return <Redirect href="/home" />;
+  // }
 
   return <Stack screenOptions={{ headerShown: false }} />;
 }

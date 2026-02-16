@@ -1,26 +1,23 @@
 import { apiClient } from "@/src/api/client";
+import type { AuthUserResponse } from "./contracts";
 import type { LoginResponse } from "./types";
 
+/** Internal (camelCase) type for callers. */
 export interface RefreshResponse {
   accessToken: string;
 }
 
+/** Backend returns snake_case; we map to camelCase for internal use. */
 export async function refreshRequest(refreshToken: string): Promise<RefreshResponse> {
-  const { data } = await apiClient.post<RefreshResponse>("/auth/refresh", {
-    refreshToken,
+  const { data } = await apiClient.post<{ access_token: string }>("/auth/refresh", {
+    refresh_token: refreshToken,
   });
-  return data;
+  return { accessToken: data.access_token };
 }
 
-export type MeResponse = {
-  id: string;
-  email: string;
-  role: string;
-};
-
-export async function meRequest(): Promise<MeResponse> {
+export async function meRequest(): Promise<AuthUserResponse> {
   try {
-    const { data } = await apiClient.get<MeResponse>("/auth/me");
+    const { data } = await apiClient.get<AuthUserResponse>("/auth/me");
     return data;
   } catch (error) {
     if (__DEV__) {
@@ -29,6 +26,7 @@ export async function meRequest(): Promise<MeResponse> {
         id: "dev-id",
         email: "dev@email.com",
         role: "user",
+        providerProfileStatus: "none",
       };
     }
     throw error;
@@ -55,6 +53,7 @@ export async function loginRequest(
           id: "dev-user-id",
           email,
           role: "user",
+          providerProfileStatus: "none",
         },
       };
     }
